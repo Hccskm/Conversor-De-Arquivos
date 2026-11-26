@@ -26,7 +26,7 @@ namespace ConversorDeArquivos
             {
                 using (Stream rs = Assembly.GetExecutingAssembly().GetManifestResourceStream(fileName + ".gz"))
                 {
-                    if (rs == null) throw new Exception("Componente embutido não encontrado: " + fileName);
+                    if (rs == null) throw new Exception(L.T("Componente embutido não encontrado: ", "Embedded component not found: ") + fileName);
                     string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ConversorDeArquivos");
                     string dir = Path.Combine(root, Path.GetFileNameWithoutExtension(fileName) + "_" + rs.Length.ToString("x"));
                     Directory.CreateDirectory(dir);
@@ -56,7 +56,7 @@ namespace ConversorDeArquivos
             if (!IsWindows) return;
             string path = Extract(dllName);
             if (LoadLibraryW(path) == IntPtr.Zero)
-                throw new Exception("Não foi possível carregar " + dllName + " (erro " + Marshal.GetLastWin32Error() + ").");
+                throw new Exception(L.T("Não foi possível carregar ", "Could not load ") + dllName + L.T(" (erro ", " (error ") + Marshal.GetLastWin32Error() + ").");
         }
     }
 }

@@ -105,7 +105,7 @@ namespace ConversorDeArquivos
                 }
                 p.WaitForExit();
                 if (p.ExitCode != 0)
-                    throw new Exception("o ffmpeg falhou (código " + p.ExitCode + ").\n\n" + string.Join("\n", tail.ToArray()));
+                    throw new Exception(L.T("o ffmpeg falhou (código ", "ffmpeg failed (code ") + p.ExitCode + ").\n\n" + string.Join("\n", tail.ToArray()));
             }
             if (progress != null) progress(1.0);
         }

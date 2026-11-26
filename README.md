@@ -2,7 +2,7 @@
 
 **Português** | [English](README.en.md)
 
-Programa para Windows que converte arquivos entre formatos comuns, com uma interface escura e simples. É um único `.exe`: não precisa instalar nada e funciona offline.
+Programa para Windows que converte arquivos entre formatos comuns, com uma interface escura e simples. É um único `.exe`: não precisa instalar nada e funciona offline. A interface está em português e em inglês.
 
 ![Tela inicial](docs/tela-inicial.png)
 
@@ -29,6 +29,8 @@ Programa para Windows que converte arquivos entre formatos comuns, com uma inter
 4. Clique em **Converter**. O arquivo novo é salvo na mesma pasta do original, sem sobrescrever nada (se o nome já existir, vira `nome (1).ext`).
 
 Atalhos: `Ctrl+O` abre o seletor de arquivos e `Enter` converte.
+
+**Idioma:** o programa abre no idioma do Windows (português ou inglês). Para trocar, use o seletor **PT / EN** no canto superior direito; a escolha fica salva.
 
 > O `.exe` não tem assinatura digital, então o Windows pode mostrar "Editor desconhecido" ou "O Windows protegeu o computador". Para o seu próprio arquivo, clique com o botão direito no `.exe`, **Propriedades**, marque **Desbloquear** e confirme.
 
@@ -61,6 +63,7 @@ src/
   Office.cs       DOCX/PPTX <-> PDF (Word, PowerPoint ou LibreOffice)
   PdfToPptx.cs    PDF -> PPTX (PDFium + montagem do .pptx)
   Embedded.cs     extração e carregamento dos binários embutidos
+  Lang.cs         idioma da interface (português / inglês)
 res/              ícone, modelo de .pptx e binários nativos (.gz)
 scripts/          script para recompilar os binários nativos
 licenses/         licenças dos componentes de terceiros

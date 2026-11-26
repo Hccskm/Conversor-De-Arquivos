@@ -2,9 +2,9 @@
 
 [Português](README.md) | **English**
 
-A Windows program that converts files between common formats, with a simple dark interface. It is a single `.exe`: no installation needed, and it works offline. The interface is in Portuguese.
+A Windows program that converts files between common formats, with a simple dark interface. It is a single `.exe`: no installation needed, and it works offline. The interface is available in English and Portuguese.
 
-![Start screen](docs/tela-inicial.png)
+![Start screen](docs/tela-inicial-en.png)
 
 ## Conversions
 
@@ -24,11 +24,13 @@ A Windows program that converts files between common formats, with a simple dark
 ## How to use
 
 1. Download `Conversor.exe` from the [Releases](../../releases) page and open it.
-2. Click the **Origem** (source) card to pick a file, or drag files onto the window. Several files can be converted at once.
-3. Check the target format in the **Converter para** (convert to) list. The button in the middle swaps the direction.
-4. Click **Converter** (convert). The new file is saved next to the original and never overwrites anything (if the name exists, it becomes `name (1).ext`).
+2. Click the **Source** card to pick a file, or drag files onto the window. Several files can be converted at once.
+3. Check the target format in the **Convert to** list. The button in the middle swaps the direction.
+4. Click **Convert**. The new file is saved next to the original and never overwrites anything (if the name exists, it becomes `name (1).ext`).
 
 Shortcuts: `Ctrl+O` opens the file picker and `Enter` starts the conversion.
+
+**Language:** the program opens in the Windows display language (English or Portuguese). To switch, use the **PT / EN** selector in the top-right corner; the choice is remembered.
 
 > The `.exe` is not digitally signed, so Windows may show "Unknown publisher" or "Windows protected your PC". For your own copy, right-click the `.exe`, choose **Properties**, tick **Unblock** and confirm.
 
@@ -61,6 +63,7 @@ src/
   Office.cs       DOCX/PPTX <-> PDF (Word, PowerPoint or LibreOffice)
   PdfToPptx.cs    PDF -> PPTX (PDFium + .pptx packaging)
   Embedded.cs     extracts and loads the embedded binaries
+  Lang.cs         interface language (Portuguese / English)
 res/              icon, .pptx template and native binaries (.gz)
 scripts/          script to rebuild the native binaries
 licenses/         third-party licenses

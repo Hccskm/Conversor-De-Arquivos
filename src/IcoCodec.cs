@@ -140,10 +140,10 @@ namespace ConversorDeArquivos
         public static void IcoToPng(string input, string output)
         {
             byte[] d = File.ReadAllBytes(input);
-            if (d.Length < 6) throw new Exception("Arquivo .ico inválido.");
+            if (d.Length < 6) throw new Exception(L.T("Arquivo .ico inválido.", "Invalid .ico file."));
             int type = BitConverter.ToUInt16(d, 2), count = BitConverter.ToUInt16(d, 4);
             if ((type != 1 && type != 2) || count == 0 || 6 + 16 * count > d.Length)
-                throw new Exception("Arquivo .ico inválido.");
+                throw new Exception(L.T("Arquivo .ico inválido.", "Invalid .ico file."));
 
             int best = -1; long bestScore = -1;
             for (int i = 0; i < count; i++)
@@ -161,7 +161,7 @@ namespace ConversorDeArquivos
                 long score = (long)w * h * 64 + bpp;
                 if (score > bestScore) { bestScore = score; best = i; }
             }
-            if (best < 0) throw new Exception("Nenhuma imagem válida dentro do .ico.");
+            if (best < 0) throw new Exception(L.T("Nenhuma imagem válida dentro do .ico.", "No valid image inside the .ico."));
 
             int be = 6 + 16 * best;
             int bsize = BitConverter.ToInt32(d, be + 8), boff = BitConverter.ToInt32(d, be + 12);
@@ -198,8 +198,8 @@ namespace ConversorDeArquivos
             bool bottomUp = rawH > 0;
             int h = Math.Abs(rawH) / 2;
             if (h <= 0) h = dirH;
-            if (w <= 0 || h <= 0 || w > 4096 || h > 4096) throw new Exception("Imagem do ícone com tamanho inválido.");
-            if (comp != 0 && comp != 3) throw new Exception("Compressão de ícone não suportada.");
+            if (w <= 0 || h <= 0 || w > 4096 || h > 4096) throw new Exception(L.T("Imagem do ícone com tamanho inválido.", "Icon image has an invalid size."));
+            if (comp != 0 && comp != 3) throw new Exception(L.T("Compressão de ícone não suportada.", "Unsupported icon compression."));
 
             int palCount = bpp <= 8 ? (clrUsed > 0 ? clrUsed : 1 << bpp) : 0;
             int palOff = off + hs + (comp == 3 && hs == 40 ? 12 : 0);
@@ -234,7 +234,7 @@ namespace ConversorDeArquivos
                         case 8: idx = d[row + x]; break;
                         case 4: idx = (d[row + (x >> 1)] >> ((x & 1) == 0 ? 4 : 0)) & 15; break;
                         case 1: idx = (d[row + (x >> 3)] >> (7 - (x & 7))) & 1; break;
-                        default: throw new Exception("Profundidade de cor não suportada: " + bpp + " bits.");
+                        default: throw new Exception(L.T("Profundidade de cor não suportada: ", "Unsupported color depth: ") + bpp + " bits.");
                     }
                     if (idx >= 0 && idx < palCount)
                     {

@@ -69,11 +69,11 @@ namespace ConversorDeArquivos
                 if (doc == IntPtr.Zero)
                 {
                     uint err = FPDF_GetLastError();
-                    if (err == 4) throw new Exception("O PDF está protegido por senha.");
-                    throw new Exception("Não foi possível abrir o PDF (erro " + err + ").");
+                    if (err == 4) throw new Exception(L.T("O PDF está protegido por senha.", "The PDF is password protected."));
+                    throw new Exception(L.T("Não foi possível abrir o PDF (erro ", "Could not open the PDF (error ") + err + ").");
                 }
                 int count = FPDF_GetPageCount(doc);
-                if (count <= 0) throw new Exception("O PDF não tem páginas.");
+                if (count <= 0) throw new Exception(L.T("O PDF não tem páginas.", "The PDF has no pages."));
                 for (int i = 0; i < count; i++)
                 {
                     slides.Add(RenderPage(doc, i));
@@ -92,7 +92,7 @@ namespace ConversorDeArquivos
         static SlideImage RenderPage(IntPtr doc, int index)
         {
             IntPtr page = FPDF_LoadPage(doc, index);
-            if (page == IntPtr.Zero) throw new Exception("Não foi possível ler a página " + (index + 1) + ".");
+            if (page == IntPtr.Zero) throw new Exception(L.T("Não foi possível ler a página ", "Could not read page ") + (index + 1) + ".");
             try
             {
                 double wPt = FPDF_GetPageWidthF(page), hPt = FPDF_GetPageHeightF(page);
@@ -101,7 +101,7 @@ namespace ConversorDeArquivos
                 int w = Math.Max(1, (int)Math.Round(wPt * scale)), h = Math.Max(1, (int)Math.Round(hPt * scale));
 
                 IntPtr fb = FPDFBitmap_Create(w, h, 0);
-                if (fb == IntPtr.Zero) throw new Exception("Memória insuficiente para renderizar a página " + (index + 1) + ".");
+                if (fb == IntPtr.Zero) throw new Exception(L.T("Memória insuficiente para renderizar a página ", "Not enough memory to render page ") + (index + 1) + ".");
                 try
                 {
                     FPDFBitmap_FillRect(fb, 0, 0, w, h, 0xFFFFFFFF);
@@ -261,7 +261,7 @@ namespace ConversorDeArquivos
                    "<p:cSld><p:spTree>" +
                    "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>" +
                    "<p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>" +
-                   "<p:pic><p:nvPicPr><p:cNvPr id=\"2\" name=\"Página " + n + "\"/><p:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>" +
+                   "<p:pic><p:nvPicPr><p:cNvPr id=\"2\" name=\"" + L.T("Página ", "Page ") + n + "\"/><p:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>" +
                    "<p:blipFill><a:blip r:embed=\"rId2\"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>" +
                    "<p:spPr><a:xfrm><a:off x=\"" + x + "\" y=\"" + y + "\"/><a:ext cx=\"" + w + "\" cy=\"" + h + "\"/></a:xfrm>" +
                    "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr></p:pic>" +

@@ -13,11 +13,12 @@ namespace ConversorDeArquivos
         [STAThread]
         static int Main(string[] args)
         {
+            L.Load();
             // Modo linha de comando (usado para testes): Conversor.exe --cli <arquivo>
             if (args.Length >= 2 && args[0] == "--cli")
             {
                 Fmt? f = Formats.FromPath(args[1]);
-                if (f == null) { Console.Error.WriteLine("Formato não suportado."); return 2; }
+                if (f == null) { Console.Error.WriteLine(L.T("Formato não suportado.", "Unsupported format.")); return 2; }
                 Fmt to = Formats.Targets(f.Value)[0];
                 if (args.Length >= 3) to = (Fmt)Enum.Parse(typeof(Fmt), args[2], true);
                 try

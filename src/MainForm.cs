@@ -35,7 +35,7 @@ namespace ConversorDeArquivos
         static readonly Color OkColor = Color.FromArgb(132, 214, 160);
         static readonly Color ErrColor = Color.FromArgb(240, 110, 118);
 
-        enum Hit { None, CardL, ChevL, CardR, Swap, DdL, DdR, Btn, Link }
+        enum Hit { None, CardL, ChevL, CardR, Swap, DdL, DdR, Btn, Link, LangPt, LangEn }
 
         readonly float k;
         Fmt? src, dst;                 // null = nada escolhido ainda (tela inicial)
@@ -60,9 +60,22 @@ namespace ConversorDeArquivos
         readonly ToolStripDropDown menu;
         readonly FormatList menuList;
 
-        readonly Font fLabel, fSub, fDd, fDdDesc, fTo, fBtn, fStatus, fLink, fFoot;
+        readonly Font fLabel, fSub, fDd, fDdDesc, fTo, fBtn, fStatus, fLink, fFoot, fLang;
 
-        const string DefaultHint = "Clique no card da esquerda ou arraste arquivos para a janela";
+        static string DefaultHint
+        {
+            get { return L.T("Clique no card da esquerda ou arraste arquivos para a janela", "Click the left card or drag files onto the window"); }
+        }
+
+        static string WindowTitle
+        {
+            get { return L.T("Conversor de Arquivos", "File Converter"); }
+        }
+
+        // seletor de idioma no canto superior direito
+        static readonly RectangleF LangBox = new RectangleF(W - 88, 12, 74, 26);
+        static readonly RectangleF LangPtR = new RectangleF(W - 85, 15, 33, 20);
+        static readonly RectangleF LangEnR = new RectangleF(W - 50, 15, 33, 20);
 
         public MainForm()
         {
@@ -70,7 +83,7 @@ namespace ConversorDeArquivos
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             using (Graphics g = CreateGraphics()) k = Math.Max(1f, g.DpiX / 96f);
 
-            Text = "Conversor de Arquivos";
+            Text = WindowTitle;
             AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -90,6 +103,7 @@ namespace ConversorDeArquivos
             fStatus = MakeFont("Segoe UI", 12.5f, FontStyle.Regular);
             fLink = MakeFont("Segoe UI", 12.5f, FontStyle.Underline);
             fFoot = MakeFont("Segoe UI", 11f, FontStyle.Regular);
+            fLang = MakeFont("Segoe UI Semibold", 10.5f, FontStyle.Regular);
 
             menuList = new FormatList
             {
@@ -162,7 +176,7 @@ namespace ConversorDeArquivos
             foreach (string p in list) { first = Formats.FromPath(p); if (first != null) break; }
             if (first == null)
             {
-                SetStatus("Formato não suportado. Use PNG, ICO, WEBP, GIF, MP4, DOCX, PPTX ou PDF.", ErrColor);
+                SetStatus(L.T("Formato não suportado. Use PNG, ICO, WEBP, GIF, MP4, DOCX, PPTX ou PDF.", "Unsupported format. Use PNG, ICO, WEBP, GIF, MP4, DOCX, PPTX or PDF."), ErrColor);
                 return;
             }
             src = first.Value;
@@ -170,9 +184,9 @@ namespace ConversorDeArquivos
             files = list.Where(p => Formats.FromPath(p) == src).ToList();
             lastOutput = null;
             int skipped = list.Count - files.Count;
-            string msg = files.Count == 1 ? "Pronto para converter: " + Path.GetFileName(files[0])
-                                          : files.Count + " arquivos prontos para converter";
-            if (skipped > 0) msg += " (" + skipped + " ignorado(s), formato diferente)";
+            string msg = files.Count == 1 ? L.T("Pronto para converter: ", "Ready to convert: ") + Path.GetFileName(files[0])
+                                          : files.Count + L.T(" arquivos prontos para converter", " files ready to convert");
+            if (skipped > 0) msg += " (" + skipped + L.T(" ignorado(s), formato diferente)", " skipped, different format)");
             SetStatus(msg, TextDim);
         }
 
@@ -226,7 +240,7 @@ namespace ConversorDeArquivos
             if (busy) return;
             using (var dlg = new OpenFileDialog())
             {
-                dlg.Title = src == null ? "Escolher arquivo(s)" : "Escolher arquivo(s) " + src;
+                dlg.Title = src == null ? L.T("Escolher arquivo(s)", "Choose file(s)") : L.T("Escolher arquivo(s) ", "Choose file(s) ") + src;
                 dlg.Filter = src == null ? Formats.DialogFilterAll() : Formats.DialogFilter(src.Value);
                 dlg.Multiselect = true;
                 if (files.Count > 0) dlg.InitialDirectory = Path.GetDirectoryName(files[0]);
@@ -247,6 +261,20 @@ namespace ConversorDeArquivos
             menu.Show(this, new Point((int)Math.Round(dd.X * k), (int)Math.Round((dd.Bottom + 6) * k)));
         }
 
+        void SetLanguage(bool english)
+        {
+            if (busy || L.En == english) return;
+            L.Set(english);
+            Text = WindowTitle;
+            if (lastOutput != null)
+                SetStatus(L.T("Pronto! Salvo como ", "Done! Saved as ") + Path.GetFileName(lastOutput), OkColor);
+            else if (files.Count > 0)
+                SetStatus(files.Count == 1 ? L.T("Pronto para converter: ", "Ready to convert: ") + Path.GetFileName(files[0])
+                                           : files.Count + L.T(" arquivos prontos para converter", " files ready to convert"), TextDim);
+            else SetStatus(DefaultHint, TextDim);
+            Invalidate();
+        }
+
         void OpenFolder()
         {
             if (lastOutput == null) return;
@@ -262,7 +290,7 @@ namespace ConversorDeArquivos
             lastOutput = null;
             List<string> job = files.ToList();
             Fmt s = src.Value, d = dst.Value;
-            SetStatus(job.Count == 1 ? "Convertendo " + Path.GetFileName(job[0]) + "..." : "Convertendo 1 de " + job.Count + "...", TextDim);
+            SetStatus(job.Count == 1 ? L.T("Convertendo ", "Converting ") + Path.GetFileName(job[0]) + "..." : L.T("Convertendo 1 de ", "Converting 1 of ") + job.Count + "...", TextDim);
             StartAnim();
             var th = new Thread(() => Work(job, s, d)) { IsBackground = true, Name = "Conversao" };
             th.SetApartmentState(ApartmentState.STA);
@@ -280,7 +308,7 @@ namespace ConversorDeArquivos
                     for (int i = 0; i < job.Count; i++)
                     {
                         int idx = i;
-                        if (job.Count > 1) Ui(() => SetStatus("Convertendo " + (idx + 1) + " de " + job.Count + "...", TextDim));
+                        if (job.Count > 1) Ui(() => SetStatus(L.T("Convertendo ", "Converting ") + (idx + 1) + L.T(" de ", " of ") + job.Count + "...", TextDim));
                         try
                         {
                             outputs.Add(conv.Convert(job[i], p => { progress = (idx + p) / job.Count; }));
@@ -314,14 +342,14 @@ namespace ConversorDeArquivos
             if (outputs.Count > 0) lastOutput = outputs[outputs.Count - 1];
             if (errors.Count == 0)
             {
-                SetStatus(outputs.Count == 1 ? "Pronto! Salvo como " + Path.GetFileName(lastOutput)
-                                             : "Pronto! " + outputs.Count + " arquivos convertidos.", OkColor);
+                SetStatus(outputs.Count == 1 ? L.T("Pronto! Salvo como ", "Done! Saved as ") + Path.GetFileName(lastOutput)
+                                             : L.T("Pronto! ", "Done! ") + outputs.Count + L.T(" arquivos convertidos.", " files converted."), OkColor);
             }
             else
             {
-                SetStatus(outputs.Count > 0 ? outputs.Count + " convertido(s), " + errors.Count + " com erro."
-                                            : "Não foi possível converter.", ErrColor);
-                MessageBox.Show(this, string.Join("\n\n", errors.ToArray()), "Erro na conversão",
+                SetStatus(outputs.Count > 0 ? outputs.Count + L.T(" convertido(s), ", " converted, ") + errors.Count + L.T(" com erro.", " failed.")
+                                            : L.T("Não foi possível converter.", "Could not convert."), ErrColor);
+                MessageBox.Show(this, string.Join("\n\n", errors.ToArray()), L.T("Erro na conversão", "Conversion error"),
                                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             Invalidate();
@@ -330,7 +358,7 @@ namespace ConversorDeArquivos
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (busy && e.CloseReason == CloseReason.UserClosing &&
-                MessageBox.Show(this, "Uma conversão está em andamento. Fechar mesmo assim?", "Conversor",
+                MessageBox.Show(this, L.T("Uma conversão está em andamento. Fechar mesmo assim?", "A conversion is in progress. Close anyway?"), WindowTitle,
                                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                 e.Cancel = true;
             base.OnFormClosing(e);
@@ -364,6 +392,8 @@ namespace ConversorDeArquivos
         Hit HitTest(PointF p)
         {
             if (busy) return Hit.None;
+            if (LangPtR.Contains(p)) return Hit.LangPt;
+            if (LangEnR.Contains(p)) return Hit.LangEn;
             RectangleF chev = new RectangleF(CardL.Right - 34, CardL.Bottom - 30, 30, 26);
             if (chev.Contains(p)) return Hit.ChevL;
             if (CardL.Contains(p)) return Hit.CardL;
@@ -405,6 +435,8 @@ namespace ConversorDeArquivos
                 case Hit.Swap: DoSwap(); break;
                 case Hit.Btn: StartConvert(); break;
                 case Hit.Link: OpenFolder(); break;
+                case Hit.LangPt: SetLanguage(false); break;
+                case Hit.LangEn: SetLanguage(true); break;
             }
         }
 
@@ -463,29 +495,30 @@ namespace ConversorDeArquivos
 
             DrawBackground(g);
             DrawConnectors(g);
-            DrawCard(g, CardL, src, "Origem", false, hover == Hit.CardL || hover == Hit.ChevL || dragOver, hover == Hit.ChevL, LeftSub());
-            DrawCard(g, CardR, dst, "Destino", true, hover == Hit.CardR, hover == Hit.CardR, RightSub());
+            DrawCard(g, CardL, src, L.T("Origem", "Source"), false, hover == Hit.CardL || hover == Hit.ChevL || dragOver, hover == Hit.ChevL, LeftSub());
+            DrawCard(g, CardR, dst, L.T("Destino", "Target"), true, hover == Hit.CardR, hover == Hit.CardR, RightSub());
             DrawSwap(g, hover == Hit.Swap);
-            DrawDropdown(g, DdL, src, "Converter de", hover == Hit.DdL || hover == Hit.ChevL, menuSide == 0);
-            DrawDropdown(g, DdR, dst, "Converter para", hover == Hit.DdR || hover == Hit.CardR, menuSide == 1);
+            DrawDropdown(g, DdL, src, L.T("Converter de", "Convert from"), hover == Hit.DdL || hover == Hit.ChevL, menuSide == 0);
+            DrawDropdown(g, DdR, dst, L.T("Converter para", "Convert to"), hover == Hit.DdR || hover == Hit.CardR, menuSide == 1);
             DrawButton(g, hover == Hit.Btn);
             DrawStatus(g);
+            DrawLangToggle(g);
 
             g.Restore(st);
         }
 
         string LeftSub()
         {
-            if (files.Count == 0) return "Clique para escolher";
+            if (files.Count == 0) return L.T("Clique para escolher", "Click to choose");
             if (files.Count == 1) return Path.GetFileName(files[0]);
-            return files.Count + " arquivos";
+            return files.Count + L.T(" arquivos", " files");
         }
 
         string RightSub()
         {
-            if (files.Count == 0) return "Arquivo convertido";
+            if (files.Count == 0) return L.T("Arquivo convertido", "Converted file");
             if (files.Count == 1 && dst != null) return Path.GetFileNameWithoutExtension(files[0]) + Formats.OutExt(dst.Value);
-            return files.Count + " arquivos";
+            return files.Count + L.T(" arquivos", " files");
         }
 
         void DrawBackground(Graphics g)
@@ -662,7 +695,7 @@ namespace ConversorDeArquivos
             g.Restore(st);
 
             // "PARA" com letras espaçadas
-            const string label = "PARA";
+            string label = L.T("PARA", "TO");
             const float spacing = 2.6f;
             StringFormat sf = StringFormat.GenericTypographic;
             float total = 0;
@@ -747,7 +780,7 @@ namespace ConversorDeArquivos
                     using (var pen = new Pen(Color.FromArgb(58, 56, 58), 1f)) g.DrawPath(pen, path);
                 }
             }
-            string text = busy ? "Convertendo..." : "Converter";
+            string text = busy ? L.T("Convertendo...", "Converting...") : L.T("Converter", "Convert");
             Color tc = enabled ? Color.White : busy ? Color.FromArgb(234, 200, 204) : Color.FromArgb(104, 101, 104);
             DrawCentered(g, text, fBtn, tc, r, false);
 
@@ -776,7 +809,7 @@ namespace ConversorDeArquivos
             linkRect = RectangleF.Empty;
             if (lastOutput != null && !busy)
             {
-                const string link = "Abrir pasta";
+                string link = L.T("Abrir pasta", "Open folder");
                 SizeF s = g.MeasureString(link, fLink, PointF.Empty, StringFormat.GenericTypographic);
                 linkRect = new RectangleF(W / 2 - s.Width / 2 - 6, StatusY + 24, s.Width + 12, 22);
                 Color c = hover == Hit.Link ? Color.FromArgb(255, 132, 140) : Color.FromArgb(232, 96, 105);
@@ -784,6 +817,29 @@ namespace ConversorDeArquivos
             }
             DrawCentered(g, "PNG ↔ ICO   ·   PNG ↔ WEBP   ·   GIF ↔ MP4   ·   DOCX ↔ PDF   ·   PPTX ↔ PDF", fFoot, TextFaint,
                          new RectangleF(0, H - 34, W, 20), false);
+        }
+
+        void DrawLangToggle(Graphics g)
+        {
+            using (GraphicsPath p = RoundRect(LangBox, 8))
+            {
+                using (var b = new SolidBrush(Color.FromArgb(33, 31, 33))) g.FillPath(b, p);
+                using (var pen = new Pen(Color.FromArgb(58, 56, 58), 1f)) g.DrawPath(pen, p);
+            }
+            DrawLangSeg(g, LangPtR, "PT", !L.En, hover == Hit.LangPt);
+            DrawLangSeg(g, LangEnR, "EN", L.En, hover == Hit.LangEn);
+        }
+
+        void DrawLangSeg(Graphics g, RectangleF r, string text, bool active, bool hot)
+        {
+            if (active || hot)
+            {
+                using (GraphicsPath p = RoundRect(r, 6))
+                using (var b = new SolidBrush(active ? Color.FromArgb(62, 59, 62) : Color.FromArgb(44, 42, 44)))
+                    g.FillPath(b, p);
+            }
+            Color c = active ? TextMain : hot ? Color.FromArgb(196, 193, 196) : TextDim;
+            DrawCentered(g, text, fLang, c, r, false);
         }
 
         static void DrawCentered(Graphics g, string text, Font font, Color color, RectangleF r, bool ellipsis)
@@ -833,6 +889,7 @@ namespace ConversorDeArquivos
                 SetStatus("Convertendo animacao.gif...", TextDim);
             }
             if (state == "drag") dragOver = true;
+            if (Environment.GetEnvironmentVariable("CONV_LANG") == "en") { L.En = true; Text = WindowTitle; if (state == "file") SetStatus("Ready to convert: logo_do_projeto.png", TextDim); else if (files.Count == 0) SetStatus(DefaultHint, TextDim); }
             using (var bmp = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppArgb))
             {
                 using (Graphics g = Graphics.FromImage(bmp)) PaintAll(g);

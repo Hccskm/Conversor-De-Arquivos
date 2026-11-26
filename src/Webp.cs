@@ -68,16 +68,16 @@ namespace ConversorDeArquivos
                 var wd = new WebPData { bytes = h.AddrOfPinnedObject(), size = new UIntPtr((ulong)data.Length) };
                 var opts = new WebPAnimDecoderOptions();
                 if (WebPAnimDecoderOptionsInitInternal(ref opts, WEBP_DEMUX_ABI_VERSION) == 0)
-                    throw new Exception("Versão da libwebp incompatível.");
+                    throw new Exception(L.T("Versão da libwebp incompatível.", "Incompatible libwebp version."));
                 opts.color_mode = MODE_BGRA;
                 opts.use_threads = 0;
                 dec = WebPAnimDecoderNewInternal(ref wd, ref opts, WEBP_DEMUX_ABI_VERSION);
-                if (dec == IntPtr.Zero) throw new Exception("Arquivo WEBP inválido ou corrompido.");
+                if (dec == IntPtr.Zero) throw new Exception(L.T("Arquivo WEBP inválido ou corrompido.", "Invalid or corrupted WEBP file."));
                 WebPAnimInfo info;
-                if (WebPAnimDecoderGetInfo(dec, out info) == 0) throw new Exception("Não foi possível ler o WEBP.");
+                if (WebPAnimDecoderGetInfo(dec, out info) == 0) throw new Exception(L.T("Não foi possível ler o WEBP.", "Could not read the WEBP file."));
                 IntPtr buf; int ts;
                 // WEBP animado: usa o primeiro quadro (PNG não tem animação)
-                if (WebPAnimDecoderGetNext(dec, out buf, out ts) == 0) throw new Exception("Não foi possível decodificar o WEBP.");
+                if (WebPAnimDecoderGetNext(dec, out buf, out ts) == 0) throw new Exception(L.T("Não foi possível decodificar o WEBP.", "Could not decode the WEBP file."));
 
                 int w = (int)info.canvas_width, hh = (int)info.canvas_height;
                 using (var bmp = new Bitmap(w, hh, PixelFormat.Format32bppArgb))
@@ -115,14 +115,14 @@ namespace ConversorDeArquivos
             using (Bitmap src = LoadArgb(input))
             {
                 if (src.Width > 16383 || src.Height > 16383)
-                    throw new Exception("Imagem grande demais para WEBP (máximo 16383 x 16383 pixels).");
+                    throw new Exception(L.T("Imagem grande demais para WEBP (máximo 16383 x 16383 pixels).", "Image too large for WEBP (maximum 16383 x 16383 pixels)."));
                 BitmapData bd = src.LockBits(new Rectangle(0, 0, src.Width, src.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
                 try
                 {
                     byte[] lossy = Encode(bd, false);
                     byte[] lossless = Encode(bd, true);
                     byte[] best = lossless != null && (lossy == null || lossless.Length <= lossy.Length * 1.1) ? lossless : lossy;
-                    if (best == null) throw new Exception("A libwebp não conseguiu codificar a imagem.");
+                    if (best == null) throw new Exception(L.T("A libwebp não conseguiu codificar a imagem.", "libwebp could not encode the image."));
                     using (var fs = new FileStream(output, FileMode.CreateNew, FileAccess.Write))
                         fs.Write(best, 0, best.Length);
                 }

@@ -53,8 +53,8 @@ namespace ConversorDeArquivos
                 LibreConvert(soffice, input, output, toPdf);
                 return;
             }
-            if (wordError != null) throw new Exception("O Word não conseguiu converter: " + wordError);
-            throw new Exception("Para converter entre DOCX e PDF é preciso ter o Microsoft Word ou o LibreOffice instalado.");
+            if (wordError != null) throw new Exception(L.T("O Word não conseguiu converter: ", "Word could not convert the file: ") + wordError);
+            throw new Exception(L.T("Para converter entre DOCX e PDF é preciso ter o Microsoft Word ou o LibreOffice instalado.", "Converting between DOCX and PDF requires Microsoft Word or LibreOffice to be installed."));
         }
 
         // ------------------------------------------------------------------ PowerPoint
@@ -83,8 +83,8 @@ namespace ConversorDeArquivos
                 LibreConvert(soffice, input, output, true);
                 return;
             }
-            if (pptError != null) throw new Exception("O PowerPoint não conseguiu converter: " + pptError);
-            throw new Exception("Para converter PPTX em PDF é preciso ter o Microsoft PowerPoint ou o LibreOffice instalado.");
+            if (pptError != null) throw new Exception(L.T("O PowerPoint não conseguiu converter: ", "PowerPoint could not convert the file: ") + pptError);
+            throw new Exception(L.T("Para converter PPTX em PDF é preciso ter o Microsoft PowerPoint ou o LibreOffice instalado.", "Converting PPTX to PDF requires Microsoft PowerPoint or LibreOffice to be installed."));
         }
 
         void PptConvert(string input, string output)
@@ -311,11 +311,11 @@ namespace ConversorDeArquivos
                     if (!p.WaitForExit(10 * 60 * 1000))
                     {
                         try { p.Kill(); } catch { }
-                        throw new Exception("O LibreOffice demorou demais para converter.");
+                        throw new Exception(L.T("O LibreOffice demorou demais para converter.", "LibreOffice took too long to convert."));
                     }
                 }
                 string produced = Directory.GetFiles(outDir).FirstOrDefault();
-                if (produced == null) throw new Exception("O LibreOffice não gerou o arquivo de saída.");
+                if (produced == null) throw new Exception(L.T("O LibreOffice não gerou o arquivo de saída.", "LibreOffice did not create the output file."));
                 File.Move(produced, output);
             }
             finally

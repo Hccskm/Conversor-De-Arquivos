@@ -11,7 +11,7 @@ namespace ConversorDeArquivos
 
         public Converter(Fmt src, Fmt dst)
         {
-            if (!Formats.CanConvert(src, dst)) throw new ArgumentException("Conversão não suportada.");
+            if (!Formats.CanConvert(src, dst)) throw new ArgumentException(L.T("Conversão não suportada.", "Unsupported conversion."));
             this.src = src;
             this.dst = dst;
         }
@@ -19,7 +19,7 @@ namespace ConversorDeArquivos
         /// <summary>Converte um arquivo e devolve o caminho do arquivo gerado.</summary>
         public string Convert(string input, Action<double> progress)
         {
-            if (!File.Exists(input)) throw new FileNotFoundException("Arquivo não encontrado.", input);
+            if (!File.Exists(input)) throw new FileNotFoundException(L.T("Arquivo não encontrado.", "File not found."), input);
             string output = Formats.FreeOutputPath(input, dst);
             Action<double> prog = progress ?? (p => { });
             try
@@ -48,7 +48,7 @@ namespace ConversorDeArquivos
                 throw;
             }
             if (!File.Exists(output) || new FileInfo(output).Length == 0)
-                throw new Exception("O arquivo de saída não foi gerado.");
+                throw new Exception(L.T("O arquivo de saída não foi gerado.", "The output file was not created."));
             return output;
         }
 

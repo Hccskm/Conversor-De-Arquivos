@@ -41,14 +41,14 @@ namespace ConversorDeArquivos
         {
             switch (f)
             {
-                case Fmt.PNG: return "Imagem";
-                case Fmt.ICO: return "Ícone";
-                case Fmt.WEBP: return "Imagem";
-                case Fmt.GIF: return "Animação";
-                case Fmt.MP4: return "Vídeo";
+                case Fmt.PNG: return L.T("Imagem", "Image");
+                case Fmt.ICO: return L.T("Ícone", "Icon");
+                case Fmt.WEBP: return L.T("Imagem", "Image");
+                case Fmt.GIF: return L.T("Animação", "Animation");
+                case Fmt.MP4: return L.T("Vídeo", "Video");
                 case Fmt.DOCX: return "Word";
                 case Fmt.PPTX: return "PowerPoint";
-                default: return "Documento";
+                default: return L.T("Documento", "Document");
             }
         }
 
@@ -83,7 +83,7 @@ namespace ConversorDeArquivos
         public static string DialogFilter(Fmt f)
         {
             string pat = string.Join(";", Exts(f).Select(e => "*" + e).ToArray());
-            return f + " - " + Desc(f) + " (" + pat + ")|" + pat + "|Todos os arquivos (*.*)|*.*";
+            return f + " - " + Desc(f) + " (" + pat + ")|" + pat + "|" + L.T("Todos os arquivos", "All files") + " (*.*)|*.*";
         }
 
         /// <summary>Filtro com todos os formatos suportados (quando a origem ainda não foi escolhida).</summary>
@@ -91,7 +91,7 @@ namespace ConversorDeArquivos
         {
             string pat = string.Join(";", All.SelectMany(f => Exts(f)).Select(e => "*" + e).ToArray());
             string each = string.Join("|", All.Select(f => DialogFilter(f).Split('|')[0] + "|" + DialogFilter(f).Split('|')[1]).ToArray());
-            return "Todos os formatos suportados|" + pat + "|" + each + "|Todos os arquivos (*.*)|*.*";
+            return L.T("Todos os formatos suportados", "All supported formats") + "|" + pat + "|" + each + "|" + L.T("Todos os arquivos", "All files") + " (*.*)|*.*";
         }
 
         /// <summary>Mesma pasta e nome da entrada, nova extensão; nunca sobrescreve ("nome (1).ext").</summary>
