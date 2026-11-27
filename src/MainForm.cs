@@ -81,7 +81,9 @@ namespace ConversorDeArquivos
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            using (Graphics g = CreateGraphics()) k = Math.Max(1f, g.DpiX / 96f);
+            // DPI lido da tela (e não da janela): chamar CreateGraphics() aqui criaria a janela antes
+            // de definir StartPosition, e o Windows a abriria na posição padrão (canto da tela)
+            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) k = Math.Max(1f, g.DpiX / 96f);
 
             Text = WindowTitle;
             AutoScaleMode = AutoScaleMode.None;
@@ -145,6 +147,12 @@ namespace ConversorDeArquivos
             FontStyle st = style;
             if (family.EndsWith("Semibold")) st |= FontStyle.Bold;
             return new Font(FontFamily.GenericSansSerif, px, st, GraphicsUnit.Pixel);
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            CenterToScreen();   // centraliza no monitor onde está o mouse
         }
 
         // ------------------------------------------------------------------ barra de título escura (Windows 10/11)
