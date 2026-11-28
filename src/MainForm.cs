@@ -229,6 +229,8 @@ namespace ConversorDeArquivos
         {
             if (busy) return;
             Fmt? t = src; src = dst; dst = t;
+            // nem todo par tem volta (ex.: WEBP -> MP4): nesse caso usa o destino padrão da nova origem
+            if (src != null && dst != null && !Formats.CanConvert(src.Value, dst.Value)) dst = Formats.Targets(src.Value)[0];
             ClearIfMismatch();
             swapFrom = swapAngle % 360f;
             swapStart = Environment.TickCount;
@@ -813,7 +815,7 @@ namespace ConversorDeArquivos
                 Color c = hover == Hit.Link ? Color.FromArgb(255, 132, 140) : Color.FromArgb(232, 96, 105);
                 DrawCentered(g, link, fLink, c, linkRect, false);
             }
-            DrawCentered(g, "PNG ↔ ICO   ·   PNG ↔ WEBP   ·   GIF ↔ MP4   ·   DOCX ↔ PDF   ·   PPTX ↔ PDF", fFoot, TextFaint,
+            DrawCentered(g, "PNG ↔ ICO  ·  PNG ↔ WEBP  ·  WEBP → MP4  ·  GIF ↔ MP4  ·  DOCX ↔ PDF  ·  PPTX ↔ PDF", fFoot, TextFaint,
                          new RectangleF(0, H - 34, W, 20), false);
         }
 

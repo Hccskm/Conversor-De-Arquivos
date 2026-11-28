@@ -25,6 +25,19 @@ namespace ConversorDeArquivos
             Run(args, progress);
         }
 
+        /// <summary>
+        /// Codifica quadros BGR (24 bits) enviados pela entrada padrão do ffmpeg como MP4 (H.264).
+        /// "writer" escreve os quadros no stream; o ffmpeg lê enquanto eles chegam.
+        /// </summary>
+        public static void RawBgrToMp4(int width, int height, int fps, string output, Action<Stream> writer)
+        {
+            string args = "-hide_banner -y -f rawvideo -pix_fmt bgr24 -video_size " + width + "x" + height +
+                          " -framerate " + fps + " -i pipe:0" +
+                          " -vf \"scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,format=yuv420p\"" +
+                          " -c:v libx264 -preset medium -crf 18 -movflags +faststart " + Q(output);
+            Run(args, null, writer);
+        }
+
         public static void Mp4ToGif(string input, string output, Action<double> progress)
         {
             // Duas passadas: 1) paleta otimizada de 256 cores, 2) GIF com dithering usando essa paleta
@@ -69,7 +82,7 @@ namespace ConversorDeArquivos
             return Embedded.Extract("ffmpeg.exe");
         }
 
-        static void Run(string args, Action<double> progress)
+        static void Run(string args, Action<double> progress, Action<Stream> stdin = null)
         {
             var psi = new ProcessStartInfo(FfmpegExe, args)
             {
@@ -77,35 +90,58 @@ namespace ConversorDeArquivos
                 CreateNoWindow = true,
                 RedirectStandardError = true,
                 RedirectStandardOutput = false,
+                RedirectStandardInput = stdin != null,
                 StandardErrorEncoding = Encoding.UTF8
             };
             var tail = new Queue<string>();
             double duration = -1;
             using (Process p = Process.Start(psi))
             {
-                string line;
-                while ((line = p.StandardError.ReadLine()) != null)
+                // stderr é lido numa thread própria para o ffmpeg nunca travar esperando
+                var reader = new System.Threading.Thread(() =>
                 {
-                    if (line.Trim().Length == 0) continue;
-                    tail.Enqueue(line);
-                    if (tail.Count > 12) tail.Dequeue();
+                    string line;
+                    while ((line = p.StandardError.ReadLine()) != null)
+                    {
+                        if (line.Trim().Length == 0) continue;
+                        lock (tail)
+                        {
+                            tail.Enqueue(line);
+                            if (tail.Count > 12) tail.Dequeue();
+                        }
+                        int di = line.IndexOf("Duration: ", StringComparison.Ordinal);
+                        if (di >= 0 && duration < 0)
+                        {
+                            double t = ParseTime(line.Substring(di + 10));
+                            if (t > 0) duration = t;
+                        }
+                        int ti = line.LastIndexOf("time=", StringComparison.Ordinal);
+                        if (ti >= 0 && duration > 0 && progress != null)
+                        {
+                            double t = ParseTime(line.Substring(ti + 5));
+                            if (t >= 0) progress(Math.Min(1.0, t / duration));
+                        }
+                    }
+                }) { IsBackground = true };
+                reader.Start();
 
-                    int di = line.IndexOf("Duration: ", StringComparison.Ordinal);
-                    if (di >= 0 && duration < 0)
+                Exception writeError = null;
+                if (stdin != null)
+                {
+                    try
                     {
-                        double t = ParseTime(line.Substring(di + 10));
-                        if (t > 0) duration = t;
+                        using (Stream input = p.StandardInput.BaseStream) stdin(input);
                     }
-                    int ti = line.LastIndexOf("time=", StringComparison.Ordinal);
-                    if (ti >= 0 && duration > 0 && progress != null)
-                    {
-                        double t = ParseTime(line.Substring(ti + 5));
-                        if (t >= 0) progress(Math.Min(1.0, t / duration));
-                    }
+                    catch (IOException ex) { writeError = ex; }   // o ffmpeg fechou a entrada (erro abaixo)
                 }
                 p.WaitForExit();
-                if (p.ExitCode != 0)
-                    throw new Exception(L.T("o ffmpeg falhou (código ", "ffmpeg failed (code ") + p.ExitCode + ").\n\n" + string.Join("\n", tail.ToArray()));
+                reader.Join(5000);
+                if (p.ExitCode != 0 || writeError != null)
+                {
+                    string log;
+                    lock (tail) log = string.Join("\n", tail.ToArray());
+                    throw new Exception(L.T("o ffmpeg falhou (código ", "ffmpeg failed (code ") + p.ExitCode + ").\n\n" + log);
+                }
             }
             if (progress != null) progress(1.0);
         }

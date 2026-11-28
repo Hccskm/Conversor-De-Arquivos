@@ -31,7 +31,10 @@ namespace ConversorDeArquivos
                         else IcoCodec.PngToIco(input, output);
                         break;
                     case Fmt.ICO: IcoCodec.IcoToPng(input, output); break;
-                    case Fmt.WEBP: Webp.WebpToPng(input, output); break;
+                    case Fmt.WEBP:
+                        if (dst == Fmt.MP4) Webp.WebpToMp4(input, output, prog);
+                        else Webp.WebpToPng(input, output);
+                        break;
                     case Fmt.GIF: Media.GifToMp4(input, output, prog); break;
                     case Fmt.MP4: Media.Mp4ToGif(input, output, prog); break;
                     case Fmt.DOCX: Off.Convert(Path.GetFullPath(input), output, true); break;

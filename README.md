@@ -14,6 +14,7 @@ Programa para Windows que converte arquivos entre formatos comuns, com uma inter
 | ICO | PNG | Extrai a maior imagem do ícone | nenhum |
 | PNG | WEBP | libwebp; escolhe sozinho entre com perda (qualidade 90) e sem perda, ficando com o menor | nenhum |
 | WEBP | PNG | libwebp (WEBP animado: primeiro quadro) | nenhum |
+| WEBP animado | MP4 | libwebp + ffmpeg/x264 (H.264, CRF 18); transparência vira fundo preto | nenhum |
 | GIF | MP4 | ffmpeg + x264 (H.264, CRF 18) | nenhum |
 | MP4 | GIF | ffmpeg, paleta otimizada em duas passadas, até 720 px e 20 fps | nenhum |
 | DOCX | PDF | Microsoft Word (ou LibreOffice) | Word ou LibreOffice |

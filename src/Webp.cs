@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -96,6 +98,98 @@ namespace ConversorDeArquivos
                     using (var fs = new FileStream(output, FileMode.CreateNew, FileAccess.Write))
                         bmp.Save(fs, ImageFormat.Png);
                 }
+            }
+            finally
+            {
+                if (dec != IntPtr.Zero) WebPAnimDecoderDelete(dec);
+                h.Free();
+            }
+        }
+
+        // ---------------------------------------------------------------- WEBP animado -> MP4
+        /// <summary>
+        /// Decodifica os quadros com a libwebp e manda para o ffmpeg (H.264). Como o WEBP tem duração
+        /// por quadro, o vídeo usa uma taxa fixa (até 60 fps) e repete cada quadro pelo tempo certo.
+        /// Partes transparentes ficam sobre fundo preto (igual ao GIF -> MP4, facilita aplicar chroma key depois).
+        /// </summary>
+        public static void WebpToMp4(string input, string output, Action<double> progress)
+        {
+            Ensure();
+            byte[] data = File.ReadAllBytes(input);
+
+            // 1ª passada: só as durações
+            var ends = new List<int>();
+            int w = 0, h = 0;
+            Decode(data, (buf, width, height, end) => { w = width; h = height; ends.Add(end); return true; });
+            if (ends.Count < 2)
+                throw new Exception(L.T("Este WEBP não é animado. Para imagens estáticas, converta para PNG.",
+                                        "This WEBP is not animated. For still images, convert it to PNG."));
+
+            // durações de até 10 ms são tratadas como 100 ms, igual aos navegadores
+            var durations = new List<int>();
+            int prev = 0;
+            foreach (int e in ends) { int d = e - prev; prev = e; durations.Add(d <= 10 ? 100 : d); }
+            var bounds = new List<long>();
+            long acc = 0;
+            foreach (int d in durations) { acc += d; bounds.Add(acc); }
+            long totalMs = acc;
+            int minDur = durations.Min();
+            int fps = Math.Max(1, Math.Min(60, (int)Math.Round(1000.0 / minDur)));
+            long totalFrames = Math.Max(1, (long)Math.Ceiling(totalMs * fps / 1000.0));
+
+            // 2ª passada: compõe cada quadro sobre preto e envia no ritmo certo
+            Media.RawBgrToMp4(w, h, fps, output, stream =>
+            {
+                var bgr = new byte[w * h * 3];
+                var rgba = new byte[w * h * 4];
+                long outIndex = 0;
+                int frameIndex = 0;
+                Decode(data, (buf, width, height, end) =>
+                {
+                    Marshal.Copy(buf, rgba, 0, rgba.Length);
+                    for (int i = 0, j = 0; i < rgba.Length; i += 4, j += 3)
+                    {
+                        int a = rgba[i + 3];
+                        bgr[j] = (byte)((rgba[i] * a + 127) / 255);
+                        bgr[j + 1] = (byte)((rgba[i + 1] * a + 127) / 255);
+                        bgr[j + 2] = (byte)((rgba[i + 2] * a + 127) / 255);
+                    }
+                    long frameEnd = bounds[frameIndex];
+                    while (outIndex < totalFrames && outIndex * 1000L < frameEnd * fps)
+                    {
+                        stream.Write(bgr, 0, bgr.Length);
+                        outIndex++;
+                    }
+                    frameIndex++;
+                    progress((double)outIndex / totalFrames);
+                    return frameIndex < bounds.Count;
+                });
+                // garante o último quadro até o fim exato
+                while (outIndex < totalFrames) { stream.Write(bgr, 0, bgr.Length); outIndex++; }
+            });
+        }
+
+        /// <summary>Percorre os quadros (canvas BGRA completo). O callback devolve false para parar.</summary>
+        static void Decode(byte[] data, Func<IntPtr, int, int, int, bool> onFrame)
+        {
+            GCHandle h = GCHandle.Alloc(data, GCHandleType.Pinned);
+            IntPtr dec = IntPtr.Zero;
+            try
+            {
+                var wd = new WebPData { bytes = h.AddrOfPinnedObject(), size = new UIntPtr((ulong)data.Length) };
+                var opts = new WebPAnimDecoderOptions();
+                if (WebPAnimDecoderOptionsInitInternal(ref opts, WEBP_DEMUX_ABI_VERSION) == 0)
+                    throw new Exception(L.T("Versão da libwebp incompatível.", "Incompatible libwebp version."));
+                opts.color_mode = MODE_BGRA;
+                dec = WebPAnimDecoderNewInternal(ref wd, ref opts, WEBP_DEMUX_ABI_VERSION);
+                if (dec == IntPtr.Zero)
+                    throw new Exception(L.T("Arquivo WEBP inválido ou corrompido.", "Invalid or corrupted WEBP file."));
+                WebPAnimInfo info;
+                if (WebPAnimDecoderGetInfo(dec, out info) == 0)
+                    throw new Exception(L.T("Não foi possível ler o WEBP.", "Could not read the WEBP file."));
+                IntPtr buf; int ts;
+                while (WebPAnimDecoderGetNext(dec, out buf, out ts) != 0)
+                    if (!onFrame(buf, (int)info.canvas_width, (int)info.canvas_height, ts)) break;
             }
             finally
             {

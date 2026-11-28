@@ -14,6 +14,7 @@ A Windows program that converts files between common formats, with a simple dark
 | ICO | PNG | Extracts the largest image in the icon | none |
 | PNG | WEBP | libwebp; automatically picks lossy (quality 90) or lossless, whichever is smaller | none |
 | WEBP | PNG | libwebp (animated WEBP: first frame) | none |
+| Animated WEBP | MP4 | libwebp + ffmpeg/x264 (H.264, CRF 18); transparency becomes a black background | none |
 | GIF | MP4 | ffmpeg + x264 (H.264, CRF 18) | none |
 | MP4 | GIF | ffmpeg, two-pass optimized palette, up to 720 px and 20 fps | none |
 | DOCX | PDF | Microsoft Word (or LibreOffice) | Word or LibreOffice |

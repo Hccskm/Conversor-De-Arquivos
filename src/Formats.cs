@@ -17,7 +17,7 @@ namespace ConversorDeArquivos
             {
                 case Fmt.PNG: return new[] { Fmt.ICO, Fmt.WEBP };
                 case Fmt.ICO: return new[] { Fmt.PNG };
-                case Fmt.WEBP: return new[] { Fmt.PNG };
+                case Fmt.WEBP: return new[] { Fmt.PNG, Fmt.MP4 };
                 case Fmt.GIF: return new[] { Fmt.MP4 };
                 case Fmt.MP4: return new[] { Fmt.GIF };
                 case Fmt.DOCX: return new[] { Fmt.PDF };
