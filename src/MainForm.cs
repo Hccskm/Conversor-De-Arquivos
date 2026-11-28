@@ -97,21 +97,21 @@ namespace ConversorDeArquivos
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             fLabel = MakeFont("Segoe UI", 20f, FontStyle.Bold);
-            fSub = MakeFont("Segoe UI", 11.5f, FontStyle.Regular);
-            fDd = MakeFont("Segoe UI Semibold", 13.5f, FontStyle.Regular);
-            fDdDesc = MakeFont("Segoe UI", 12.5f, FontStyle.Regular);
+            fSub = MakeFont("Segoe UI", 12f, FontStyle.Regular);
+            fDd = MakeFont("Segoe UI Semibold", 14f, FontStyle.Regular);
+            fDdDesc = MakeFont("Segoe UI", 13f, FontStyle.Regular);
             fTo = MakeFont("Segoe UI Semibold", 10f, FontStyle.Regular);
             fBtn = MakeFont("Segoe UI Semibold", 15f, FontStyle.Regular);
-            fStatus = MakeFont("Segoe UI", 12.5f, FontStyle.Regular);
-            fLink = MakeFont("Segoe UI", 12.5f, FontStyle.Underline);
+            fStatus = MakeFont("Segoe UI", 13f, FontStyle.Regular);
+            fLink = MakeFont("Segoe UI", 13f, FontStyle.Underline);
             fFoot = MakeFont("Segoe UI", 11f, FontStyle.Regular);
-            fLang = MakeFont("Segoe UI Semibold", 10.5f, FontStyle.Regular);
+            fLang = MakeFont("Segoe UI Semibold", 11f, FontStyle.Regular);
 
             menuList = new FormatList
             {
                 K = k,
-                MainFont = MakeFont("Segoe UI Semibold", 13.5f * k, FontStyle.Regular),
-                DescFont = MakeFont("Segoe UI", 12.5f * k, FontStyle.Regular),
+                MainFont = MakeFont("Segoe UI Semibold", (float)Math.Round(14f * k), FontStyle.Regular),
+                DescFont = MakeFont("Segoe UI", (float)Math.Round(13f * k), FontStyle.Regular),
                 Size = new Size((int)Math.Round(DdL.Width * k), (int)Math.Round((34 * Formats.All.Length + 10) * k))
             };
             var host = new ToolStripControlHost(menuList)
@@ -705,22 +705,18 @@ namespace ConversorDeArquivos
             // "PARA" com letras espaçadas
             string label = L.T("PARA", "TO");
             const float spacing = 2.6f;
-            StringFormat sf = StringFormat.GenericTypographic;
             float total = 0;
             var widths = new float[label.Length];
             for (int i = 0; i < label.Length; i++)
             {
-                widths[i] = g.MeasureString(label[i].ToString(), fTo, PointF.Empty, sf).Width;
+                widths[i] = Txt.Width(label[i].ToString(), fTo, k);
                 total += widths[i] + (i < label.Length - 1 ? spacing : 0);
             }
-            float x = c.X - total / 2, y = c.Y + r + 13;
-            using (var b = new SolidBrush(Color.FromArgb(140, 137, 140)))
+            float x = c.X - total / 2, y = c.Y + r + 12;
+            for (int i = 0; i < label.Length; i++)
             {
-                for (int i = 0; i < label.Length; i++)
-                {
-                    g.DrawString(label[i].ToString(), fTo, b, x, y, sf);
-                    x += widths[i] + spacing;
-                }
+                Txt.Draw(g, label[i].ToString(), fTo, Color.FromArgb(140, 137, 140), new RectangleF(x - 2, y, widths[i] + 4, 16), k, Txt.Center);
+                x += widths[i] + spacing;
             }
         }
 
@@ -733,26 +729,20 @@ namespace ConversorDeArquivos
                 Color border = open ? Red : hot ? Color.FromArgb(92, 89, 92) : Color.FromArgb(61, 59, 61);
                 using (var pen = new Pen(border, 1f)) g.DrawPath(pen, path);
             }
-            StringFormat sf = StringFormat.GenericTypographic;
             float cy = r.Y + r.Height / 2;
+            Color chev = open ? Red : Color.FromArgb(150, 147, 150);
             if (f == null)
             {
                 // ainda nada escolhido: texto de instrução apagado
-                SizeF sp = g.MeasureString(placeholder, fDdDesc, PointF.Empty, sf);
-                using (var b = new SolidBrush(TextDim))
-                    g.DrawString(placeholder, fDdDesc, b, r.X + 14, cy - sp.Height / 2 + 0.5f, sf);
-                DrawChevron(g, r.Right - 17, cy, 4f, open ? Red : Color.FromArgb(150, 147, 150), open);
+                Txt.Draw(g, placeholder, fDdDesc, TextDim, new RectangleF(r.X + 14, r.Y, r.Width - 44, r.Height), k, Txt.Left | Txt.Ellipsis);
+                DrawChevron(g, r.Right - 17, cy, 4f, chev, open);
                 return;
             }
             string a = f.ToString();
-            SizeF sa = g.MeasureString(a, fDd, PointF.Empty, sf);
-            using (var b = new SolidBrush(TextMain))
-                g.DrawString(a, fDd, b, r.X + 14, cy - sa.Height / 2, sf);
-            string d = Formats.Desc(f.Value);
-            SizeF sd = g.MeasureString(d, fDdDesc, PointF.Empty, sf);
-            using (var b = new SolidBrush(TextDim))
-                g.DrawString(d, fDdDesc, b, r.X + 14 + sa.Width + 7, cy - sd.Height / 2 + 0.5f, sf);
-            DrawChevron(g, r.Right - 17, cy, 4f, open ? Red : Color.FromArgb(150, 147, 150), open);
+            float wa = Txt.Width(a, fDd, k);
+            Txt.Draw(g, a, fDd, TextMain, new RectangleF(r.X + 14, r.Y, wa + 4, r.Height), k, Txt.Left);
+            Txt.Draw(g, Formats.Desc(f.Value), fDdDesc, TextDim, new RectangleF(r.X + 14 + wa + 7, r.Y + 0.5f, r.Width - wa - 51, r.Height), k, Txt.Left | Txt.Ellipsis);
+            DrawChevron(g, r.Right - 17, cy, 4f, chev, open);
         }
 
         void DrawButton(Graphics g, bool hot)
@@ -818,8 +808,8 @@ namespace ConversorDeArquivos
             if (lastOutput != null && !busy)
             {
                 string link = L.T("Abrir pasta", "Open folder");
-                SizeF s = g.MeasureString(link, fLink, PointF.Empty, StringFormat.GenericTypographic);
-                linkRect = new RectangleF(W / 2 - s.Width / 2 - 6, StatusY + 24, s.Width + 12, 22);
+                float lw = Txt.Width(link, fLink, k);
+                linkRect = new RectangleF(W / 2 - lw / 2 - 6, StatusY + 24, lw + 12, 22);
                 Color c = hover == Hit.Link ? Color.FromArgb(255, 132, 140) : Color.FromArgb(232, 96, 105);
                 DrawCentered(g, link, fLink, c, linkRect, false);
             }
@@ -850,16 +840,9 @@ namespace ConversorDeArquivos
             DrawCentered(g, text, fLang, c, r, false);
         }
 
-        static void DrawCentered(Graphics g, string text, Font font, Color color, RectangleF r, bool ellipsis)
+        void DrawCentered(Graphics g, string text, Font font, Color color, RectangleF r, bool ellipsis)
         {
-            using (var sf = new StringFormat(StringFormatFlags.NoWrap))
-            using (var b = new SolidBrush(color))
-            {
-                sf.Alignment = StringAlignment.Center;
-                sf.LineAlignment = StringAlignment.Center;
-                if (ellipsis) sf.Trimming = StringTrimming.EllipsisCharacter;
-                g.DrawString(text, font, b, r, sf);
-            }
+            Txt.Draw(g, text, font, color, r, k, ellipsis ? Txt.Center | Txt.Ellipsis : Txt.Center);
         }
 
         internal static GraphicsPath RoundRect(RectangleF r, float rad)
@@ -964,7 +947,6 @@ namespace ConversorDeArquivos
             using (var pen = new Pen(Color.FromArgb(66, 63, 66)))
                 g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
 
-            StringFormat sf = StringFormat.GenericTypographic;
             for (int i = 0; i < Formats.All.Length; i++)
             {
                 Fmt f = Formats.All[i];
@@ -983,16 +965,11 @@ namespace ConversorDeArquivos
                     using (var b = new SolidBrush(Color.FromArgb(224, 70, 79)))
                         g.FillPath(b, p);
                 }
-                float cy = r.Y + r.Height / 2f;
-                string a = f.ToString();
-                SizeF sa = g.MeasureString(a, MainFont, PointF.Empty, sf);
                 Color main = dim ? Color.FromArgb(112, 109, 112) : sel || cur ? Color.White : Color.FromArgb(222, 219, 222);
-                using (var b = new SolidBrush(main))
-                    g.DrawString(a, MainFont, b, r.X + 13 * K, cy - sa.Height / 2, sf);
-                string d = Formats.Desc(f);
-                SizeF sd = g.MeasureString(d, DescFont, PointF.Empty, sf);
-                using (var b = new SolidBrush(dim ? Color.FromArgb(84, 81, 84) : Color.FromArgb(142, 139, 142)))
-                    g.DrawString(d, DescFont, b, r.Right - 13 * K - sd.Width, cy - sd.Height / 2 + 0.5f * K, sf);
+                Color desc = dim ? Color.FromArgb(84, 81, 84) : Color.FromArgb(142, 139, 142);
+                var rt = Rectangle.Round(new RectangleF(r.X + 13 * K, r.Y, r.Width - 26 * K, r.Height));
+                TextRenderer.DrawText(g, f.ToString(), MainFont, rt, main, Txt.Left);
+                TextRenderer.DrawText(g, Formats.Desc(f), DescFont, rt, desc, Txt.Right);
             }
         }
     }
